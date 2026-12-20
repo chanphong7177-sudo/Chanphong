@@ -1,0 +1,552 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private Blooket player profile owned by the authenticated Google user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Player display name synced from Google Sign-In or renamed by the player."
+        },
+        "tokens": {
+          "type": "number",
+          "description": "Total Blooket tokens owned."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Total experience points."
+        },
+        "equippedBlook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Equipped 2D Blook avatar ID."
+        },
+        "unlockedBlooks": {
+          "type": "object",
+          "description": "Map of blookId to owned quantity."
+        },
+        "packsOpened": {
+          "type": "number",
+          "description": "Total packs opened."
+        },
+        "wins": {
+          "type": "number",
+          "description": "Total match wins."
+        },
+        "totalPlays": {
+          "type": "number",
+          "description": "Total matches played."
+        },
+        "recentUnlocks": {
+          "type": "array",
+          "description": "Up to 8 most recently unlocked Blook entries."
+        },
+        "selectedBanner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Selected 2D profile banner ID."
+        },
+        "selectedTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Selected player title ID."
+        },
+        "lastSpinDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "YYYY-MM-DD date string of last Daily Wheel spin or empty string."
+        },
+        "dailyPlayDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "YYYY-MM-DD date string of daily plays counter or empty string."
+        },
+        "dailyPlays": {
+          "type": "number",
+          "description": "Number of matches played today."
+        },
+        "dailyBonusClaimedDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "YYYY-MM-DD date string when Daily Bonus was claimed or empty string."
+        },
+        "achievements": {
+          "type": "object",
+          "description": "Nested counters for unlockable banners and titles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "username",
+        "tokens",
+        "xp",
+        "equippedBlook",
+        "unlockedBlooks",
+        "packsOpened",
+        "wins",
+        "totalPlays",
+        "recentUnlocks",
+        "selectedBanner",
+        "selectedTitle",
+        "lastSpinDate",
+        "dailyPlayDate",
+        "dailyPlays",
+        "dailyBonusClaimedDate",
+        "achievements",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestionSet": {
+      "title": "QuestionSet",
+      "description": "User-authored custom quiz set stored under the owner's user document.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique question set identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the question set creator."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Title of the question set."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Short description of the question set."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Display name of the author."
+        },
+        "coverColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{3,8}$",
+          "description": "Hex color of the set cover."
+        },
+        "coverIcon": {
+          "type": "string",
+          "enum": ["code", "calculator", "rocket", "languages", "book", "brain", "trophy", "globe"],
+          "description": "Icon identifier for the set cover."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Category label."
+        },
+        "plays": {
+          "type": "number",
+          "description": "Total play count."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this set is also shared publicly for other players in Discover."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded array of quiz question items (1 to 100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the question set was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the question set was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "description",
+        "author",
+        "coverColor",
+        "coverIcon",
+        "category",
+        "plays",
+        "questions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicQuestionSet": {
+      "title": "PublicQuestionSet",
+      "description": "Community-shared quiz set authored by a Google-authenticated player for all other players to discover, host, and play.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique question set identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the creator."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Title of the shared question set."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Short description of the shared question set."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Public display name of the author."
+        },
+        "coverColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{3,8}$",
+          "description": "Hex color of the set cover."
+        },
+        "coverIcon": {
+          "type": "string",
+          "enum": ["code", "calculator", "rocket", "languages", "book", "brain", "trophy", "globe"],
+          "description": "Icon identifier for the set cover."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Category label."
+        },
+        "plays": {
+          "type": "number",
+          "description": "Total play count."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Must be true for visibility in Community Discover."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded array of quiz question items (1 to 100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "description",
+        "author",
+        "coverColor",
+        "coverIcon",
+        "category",
+        "plays",
+        "isPublic",
+        "questions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Live multiplayer Blooket room hosted by a Google-authenticated user and joined by other Google-authenticated players.",
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[0-9]{6}$",
+          "description": "6-digit numeric Game ID matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the room host."
+        },
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the host player."
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Public display name of the room host."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["gold-quest", "crypto-hack", "tower-defense", "cafe", "fishing-frenzy", "santas-workshop"],
+          "description": "Selected 2D Blooket game mode."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["lobby", "playing", "finished"],
+          "description": "Room lifecycle state (finished is terminal)."
+        },
+        "isSolo": {
+          "type": "boolean",
+          "description": "True if this room is a solo match against AI bots."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "True if this room can be discovered and joined by other signed-in Google players."
+        },
+        "set": {
+          "type": "object",
+          "description": "Embedded snapshot of the question set being played."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Match settings (winCondition, durationSeconds, goldGoal, allowLateJoin)."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Epoch ms when the match started, or 0 while in lobby."
+        },
+        "endsAt": {
+          "type": "number",
+          "description": "Epoch ms when a timed match ends, or 0 if not timed."
+        },
+        "winnerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Winning player ID once finished, or empty string."
+        },
+        "players": {
+          "type": "object",
+          "description": "Bounded map of up to 60 joined player states keyed by playerId."
+        },
+        "feed": {
+          "type": "array",
+          "description": "Bounded array of up to 30 recent activity feed events."
+        },
+        "globalEvent": {
+          "type": "object",
+          "description": "Active global event payload map or empty object when none."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest room update."
+        }
+      },
+      "required": [
+        "gameId",
+        "ownerId",
+        "hostId",
+        "hostName",
+        "mode",
+        "status",
+        "isSolo",
+        "isPublic",
+        "set",
+        "settings",
+        "startedAt",
+        "endsAt",
+        "winnerId",
+        "players",
+        "feed",
+        "globalEvent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardPlayer": {
+      "title": "LeaderboardPlayer",
+      "description": "Public, PII-free leaderboard stats document for a player.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID matching the player's Firebase Auth UID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Public player display name."
+        },
+        "equippedBlook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Equipped 2D Blook avatar ID."
+        },
+        "titleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Equipped player title ID."
+        },
+        "bannerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Equipped profile banner ID."
+        },
+        "tokens": {
+          "type": "number",
+          "description": "Current token balance."
+        },
+        "blooksUnlocked": {
+          "type": "number",
+          "description": "Count of unique Blooks unlocked."
+        },
+        "wins": {
+          "type": "number",
+          "description": "Total match wins."
+        },
+        "level": {
+          "type": "number",
+          "description": "Computed player level."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Marks the leaderboard profile visible to signed-in players."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the leaderboard entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "username",
+        "equippedBlook",
+        "titleId",
+        "bannerId",
+        "tokens",
+        "blooksUnlocked",
+        "wins",
+        "level",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private player profile synced with Google Sign-In display name and game progression."
+    },
+    "/users/{userId}/sets/{setId}": {
+      "schema": {
+        "$ref": "#/entities/QuestionSet"
+      },
+      "description": "Custom question sets authored by the player."
+    },
+    "/publicSets/{setId}": {
+      "schema": {
+        "$ref": "#/entities/PublicQuestionSet"
+      },
+      "description": "Public community question sets shared by Google-authenticated creators for all other players."
+    },
+    "/rooms/{gameId}": {
+      "schema": {
+        "$ref": "#/entities/GameRoom"
+      },
+      "description": "Live multiplayer Blooket rooms hosted and joined by Google-authenticated players."
+    },
+    "/players/{playerId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardPlayer"
+      },
+      "description": "PII-free public leaderboard entry for each signed-in player."
+    }
+  }
+}

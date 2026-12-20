@@ -1,0 +1,8 @@
+{
+  "name": "BlueQuizz",
+  "description": "Authentic 2D Blooket clone with classic UI, custom vector Blooks, Three.js particle effects, and multiplayer support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

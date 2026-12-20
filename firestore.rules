@@ -1,0 +1,643 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL PRIMITIVES ====================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidGameId(gameId) {
+      return gameId is string && gameId.size() == 6 && gameId.matches('^[0-9]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function isShortDateOrEmpty(val) {
+      return val is string && val.size() <= 16;
+    }
+
+    function isValidAchievements(ach) {
+      return ach is map
+        && ach.keys().hasAll([
+          'goldQuestWins',
+          'cryptoHackWins',
+          'santasWorkshopPlays',
+          'cafePlays',
+          'maxFishWeight'
+        ])
+        && ach.keys().hasOnly([
+          'goldQuestWins',
+          'cryptoHackWins',
+          'santasWorkshopPlays',
+          'cafePlays',
+          'maxFishWeight'
+        ])
+        && isNonNegNumber(ach.goldQuestWins, 1000000)
+        && isNonNegNumber(ach.cryptoHackWins, 1000000)
+        && isNonNegNumber(ach.santasWorkshopPlays, 1000000)
+        && isNonNegNumber(ach.cafePlays, 1000000)
+        && isNonNegNumber(ach.maxFishWeight, 1000000);
+    }
+
+    function isValidRoomSettings(settings) {
+      return settings is map
+        && settings.keys().hasAll([
+          'winCondition',
+          'durationSeconds',
+          'goldGoal',
+          'allowLateJoin'
+        ])
+        && settings.keys().hasOnly([
+          'winCondition',
+          'durationSeconds',
+          'goldGoal',
+          'allowLateJoin'
+        ])
+        && settings.winCondition is string && settings.winCondition in ['time', 'gold']
+        && isNonNegNumber(settings.durationSeconds, 3600)
+        && isNonNegNumber(settings.goldGoal, 1000000000)
+        && settings.allowLateJoin is bool;
+    }
+
+    function isValidRoomSetSnapshot(setData) {
+      return setData is map
+        && setData.keys().hasAll([
+          'id',
+          'title',
+          'description',
+          'author',
+          'coverColor',
+          'coverIcon',
+          'category',
+          'plays',
+          'createdAt',
+          'questions'
+        ])
+        && setData.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'description',
+          'author',
+          'coverColor',
+          'coverIcon',
+          'category',
+          'plays',
+          'createdAt',
+          'isBuiltIn',
+          'isPublic',
+          'questions'
+        ])
+        && isValidId(setData.id)
+        && setData.title is string && setData.title.size() >= 1 && setData.title.size() <= 120
+        && setData.description is string && setData.description.size() <= 400
+        && setData.author is string && setData.author.size() >= 1 && setData.author.size() <= 32
+        && setData.coverColor is string && setData.coverColor.size() >= 4 && setData.coverColor.size() <= 16 && setData.coverColor.matches('^#[0-9a-fA-F]{3,8}$')
+        && setData.coverIcon is string && setData.coverIcon in ['code', 'calculator', 'rocket', 'languages', 'book', 'brain', 'trophy', 'globe']
+        && setData.category is string && setData.category.size() >= 1 && setData.category.size() <= 40
+        && isNonNegNumber(setData.plays, 10000000)
+        && isNonNegNumber(setData.createdAt, 9999999999999)
+        && setData.questions is list && setData.questions.size() >= 1 && setData.questions.size() <= 100
+        && setData.questions[0] is map;
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'username',
+        'tokens',
+        'xp',
+        'equippedBlook',
+        'unlockedBlooks',
+        'packsOpened',
+        'wins',
+        'totalPlays',
+        'recentUnlocks',
+        'selectedBanner',
+        'selectedTitle',
+        'lastSpinDate',
+        'dailyPlayDate',
+        'dailyPlays',
+        'dailyBonusClaimedDate',
+        'achievements',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'username',
+        'tokens',
+        'xp',
+        'equippedBlook',
+        'unlockedBlooks',
+        'packsOpened',
+        'wins',
+        'totalPlays',
+        'recentUnlocks',
+        'selectedBanner',
+        'selectedTitle',
+        'lastSpinDate',
+        'dailyPlayDate',
+        'dailyPlays',
+        'dailyBonusClaimedDate',
+        'achievements',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.username is string && data.username.size() >= 1 && data.username.size() <= 20
+      && isNonNegNumber(data.tokens, 1000000000)
+      && isNonNegNumber(data.xp, 1000000000)
+      && data.equippedBlook is string && data.equippedBlook.size() >= 1 && data.equippedBlook.size() <= 64 && data.equippedBlook.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.unlockedBlooks is map && data.unlockedBlooks.size() <= 300
+      && isNonNegNumber(data.packsOpened, 100000000)
+      && isNonNegNumber(data.wins, 10000000)
+      && isNonNegNumber(data.totalPlays, 10000000)
+      && data.recentUnlocks is list && data.recentUnlocks.size() <= 8
+      && (data.recentUnlocks.size() == 0 || data.recentUnlocks[0] is map)
+      && data.selectedBanner is string && data.selectedBanner.size() >= 1 && data.selectedBanner.size() <= 40 && data.selectedBanner.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.selectedTitle is string && data.selectedTitle.size() >= 1 && data.selectedTitle.size() <= 40 && data.selectedTitle.matches('^[a-zA-Z0-9_\\-]+$')
+      && isShortDateOrEmpty(data.lastSpinDate)
+      && isShortDateOrEmpty(data.dailyPlayDate)
+      && isNonNegNumber(data.dailyPlays, 10000)
+      && isShortDateOrEmpty(data.dailyBonusClaimedDate)
+      && isValidAchievements(data.achievements)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestionSet(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'title',
+        'description',
+        'author',
+        'coverColor',
+        'coverIcon',
+        'category',
+        'plays',
+        'questions',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'title',
+        'description',
+        'author',
+        'coverColor',
+        'coverIcon',
+        'category',
+        'plays',
+        'isPublic',
+        'questions',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.description is string && data.description.size() <= 400
+      && data.author is string && data.author.size() >= 1 && data.author.size() <= 32
+      && data.coverColor is string && data.coverColor.size() >= 4 && data.coverColor.size() <= 16 && data.coverColor.matches('^#[0-9a-fA-F]{3,8}$')
+      && data.coverIcon is string && data.coverIcon in ['code', 'calculator', 'rocket', 'languages', 'book', 'brain', 'trophy', 'globe']
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+      && isNonNegNumber(data.plays, 10000000)
+      && (!('isPublic' in data) || data.isPublic is bool)
+      && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 100
+      && data.questions[0] is map
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicQuestionSet(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'title',
+        'description',
+        'author',
+        'coverColor',
+        'coverIcon',
+        'category',
+        'plays',
+        'isPublic',
+        'questions',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'title',
+        'description',
+        'author',
+        'coverColor',
+        'coverIcon',
+        'category',
+        'plays',
+        'isPublic',
+        'questions',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.description is string && data.description.size() <= 400
+      && data.author is string && data.author.size() >= 1 && data.author.size() <= 32
+      && data.coverColor is string && data.coverColor.size() >= 4 && data.coverColor.size() <= 16 && data.coverColor.matches('^#[0-9a-fA-F]{3,8}$')
+      && data.coverIcon is string && data.coverIcon in ['code', 'calculator', 'rocket', 'languages', 'book', 'brain', 'trophy', 'globe']
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+      && isNonNegNumber(data.plays, 10000000)
+      && data.isPublic == true
+      && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 100
+      && data.questions[0] is map
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGameRoom(data) {
+      return data.keys().hasAll([
+        'gameId',
+        'ownerId',
+        'hostId',
+        'hostName',
+        'mode',
+        'status',
+        'isSolo',
+        'isPublic',
+        'set',
+        'settings',
+        'startedAt',
+        'endsAt',
+        'winnerId',
+        'players',
+        'feed',
+        'globalEvent',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'gameId',
+        'ownerId',
+        'hostId',
+        'hostName',
+        'mode',
+        'status',
+        'isSolo',
+        'isPublic',
+        'set',
+        'settings',
+        'startedAt',
+        'endsAt',
+        'winnerId',
+        'players',
+        'feed',
+        'globalEvent',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidGameId(data.gameId)
+      && isValidId(data.ownerId)
+      && isValidId(data.hostId)
+      && data.hostId == data.ownerId
+      && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 20
+      && data.mode is string && data.mode in ['gold-quest', 'crypto-hack', 'tower-defense', 'cafe', 'fishing-frenzy', 'santas-workshop', 'factory', 'monster-brawl', 'deceptive-dinos', 'tower-of-doom']
+      && data.status is string && data.status in ['lobby', 'playing', 'finished']
+      && data.isSolo is bool
+      && data.isPublic is bool
+      && isValidRoomSetSnapshot(data.set)
+      && isValidRoomSettings(data.settings)
+      && isNonNegNumber(data.startedAt, 9999999999999)
+      && isNonNegNumber(data.endsAt, 9999999999999)
+      && data.winnerId is string && data.winnerId.size() <= 128
+      && data.players is map && data.players.size() <= 60
+      && data.feed is list && data.feed.size() <= 30
+      && (data.feed.size() == 0 || data.feed[0] is map)
+      && data.globalEvent is map && data.globalEvent.size() <= 10
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardPlayer(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'username',
+        'equippedBlook',
+        'titleId',
+        'bannerId',
+        'tokens',
+        'blooksUnlocked',
+        'wins',
+        'level',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'username',
+        'equippedBlook',
+        'titleId',
+        'bannerId',
+        'tokens',
+        'blooksUnlocked',
+        'wins',
+        'level',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.ownerId)
+      && data.id == request.auth.uid
+      && data.ownerId == request.auth.uid
+      && data.username is string && data.username.size() >= 1 && data.username.size() <= 20
+      && data.equippedBlook is string && data.equippedBlook.size() >= 1 && data.equippedBlook.size() <= 64 && data.equippedBlook.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.titleId is string && data.titleId.size() >= 1 && data.titleId.size() <= 40 && data.titleId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.bannerId is string && data.bannerId.size() >= 1 && data.bannerId.size() <= 40 && data.bannerId.matches('^[a-zA-Z0-9_\\-]+$')
+      && isNonNegNumber(data.tokens, 1000000000)
+      && isNonNegNumber(data.blooksUnlocked, 500)
+      && isNonNegNumber(data.wins, 10000000)
+      && isNonNegNumber(data.level, 100000)
+      && data.isPublic is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username',
+          'tokens',
+          'xp',
+          'equippedBlook',
+          'unlockedBlooks',
+          'packsOpened',
+          'wins',
+          'totalPlays',
+          'recentUnlocks',
+          'selectedBanner',
+          'selectedTitle',
+          'lastSpinDate',
+          'dailyPlayDate',
+          'dailyPlays',
+          'dailyBonusClaimedDate',
+          'achievements',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+
+      // Pillar 1: Master Gate on subcollection /users/{userId}/sets/{setId}
+      match /sets/{setId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(setId)
+          && isOwner(userId)
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(setId)
+          && isOwner(userId)
+          && isValidQuestionSet(incoming())
+          && incoming().id == setId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(setId)
+          && isOwner(userId)
+          && isValidQuestionSet(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'description',
+            'author',
+            'coverColor',
+            'coverIcon',
+            'category',
+            'plays',
+            'isPublic',
+            'questions',
+            'updatedAt'
+          ])
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(setId)
+          && isOwner(userId)
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Community-shared question sets created by Google-authenticated users for all players
+    match /publicSets/{setId} {
+      allow get: if isVerifiedUser()
+        && isValidId(setId)
+        && (resource == null || existing().isPublic == true || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedUser() && resource.data.isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(setId)
+        && isValidPublicQuestionSet(incoming())
+        && incoming().id == setId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(setId)
+        && isValidPublicQuestionSet(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'author',
+          'coverColor',
+          'coverIcon',
+          'category',
+          'plays',
+          'isPublic',
+          'questions',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(setId)
+        && isOwner(existing().ownerId);
+    }
+
+    // Live multiplayer game rooms hosted & joined by Google-authenticated players (exact 6-digit Game ID required)
+    match /rooms/{gameId} {
+      allow get: if isVerifiedUser()
+        && isValidGameId(gameId)
+        && (resource == null || existing().isPublic == true || existing().ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidGameId(gameId)
+        && isValidGameRoom(incoming())
+        && incoming().gameId == gameId
+        && incoming().ownerId == request.auth.uid
+        && incoming().hostId == request.auth.uid
+        && incoming().status == 'lobby'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidGameId(gameId)
+        && isValidGameRoom(incoming())
+        && incoming().gameId == existing().gameId
+        && incoming().ownerId == existing().ownerId
+        && incoming().hostId == existing().hostId
+        && incoming().hostName == existing().hostName
+        && incoming().mode == existing().mode
+        && incoming().isSolo == existing().isSolo
+        && incoming().isPublic == existing().isPublic
+        && incoming().set == existing().set
+        && incoming().settings == existing().settings
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'finished'
+        && (
+          // Action 1: Host manages lobby, adds bots, starts game, or finishes game
+          (
+            isOwner(existing().ownerId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'startedAt',
+              'endsAt',
+              'winnerId',
+              'players',
+              'feed',
+              'globalEvent',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Verified Google player joins room or switches Blook in lobby/late-join
+          (
+            (existing().status == 'lobby' || (existing().status == 'playing' && existing().settings.allowLateJoin == true))
+            && existing().isPublic == true
+            && incoming().status == existing().status
+            && request.auth.uid in incoming().players
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'players',
+              'feed',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 3: Joined participant submits quiz progress, PvP action, global event, or hits goal
+          (
+            existing().status == 'playing'
+            && request.auth.uid in existing().players
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'players',
+              'feed',
+              'globalEvent',
+              'status',
+              'winnerId',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser()
+        && isValidGameId(gameId)
+        && isOwner(existing().ownerId);
+    }
+
+    match /players/{playerId} {
+      allow get: if isVerifiedUser()
+        && isValidId(playerId)
+        && (resource == null || isOwner(playerId) || resource.data.isPublic == true || resource.data.ownerId == request.auth.uid);
+      allow list: if isVerifiedUser() && resource.data.isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(playerId)
+        && isOwner(playerId)
+        && isValidLeaderboardPlayer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(playerId)
+        && isOwner(playerId)
+        && isValidLeaderboardPlayer(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username',
+          'equippedBlook',
+          'titleId',
+          'bannerId',
+          'tokens',
+          'blooksUnlocked',
+          'wins',
+          'level',
+          'isPublic',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(playerId) && isOwner(playerId);
+    }
+  }
+}
